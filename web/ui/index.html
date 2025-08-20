@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live PCAP Capture System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .control-panel {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background-color: #218838;
+        }
+
+        .btn-stop {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background-color: #c82333;
+        }
+
+        .btn-start:disabled, .btn-stop:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-connected {
+            background-color: #28a745;
+        }
+
+        .status-disconnected {
+            background-color: #dc3545;
+        }
+
+        .status-connecting {
+            background-color: #ffc107;
+        }
+
+        .data-display {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .data-header {
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+
+        .data-content {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .packet-item {
+            padding: 1rem;
+            border-bottom: 1px solid #f0f0f0;
+            animation: slideIn 0.3s ease;
+        }
+
+        .packet-item:last-child {
+            border-bottom: none;
+        }
+
+        .packet-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .packet-number {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .packet-time {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .packet-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.5rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            border: 1px solid #f5c6cb;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .log-panel {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            height: 200px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+
+        .log-entry {
+            margin-bottom: 0.5rem;
+            padding: 0.25rem;
+        }
+
+        .log-info { color: #63b3ed; }
+        .log-error { color: #f56565; }
+        .log-success { color: #68d391; }
+        .log-warning { color: #fbd38d; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Live PCAP Capture System</h1>
+            <p>Real-time packet capture and streaming with GraphQL subscriptions</p>
+        </div>
+
+        <div class="control-panel">
+            <h3 style="margin-bottom: 1.5rem; color: #333;">Capture Configuration</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="cid">Customer ID</label>
+                    <input type="text" id="cid" value="customer-123" required>
+                </div>
+                <div class="form-group">
+                    <label for="sessionId">Session ID</label>
+                    <input type="text" id="sessionId" value="" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="deviceType">Device Type</label>
+                    <select id="deviceType" required>
+                        <option value="IAP">IAP</option>
+                        <option value="SWITCH">Switch</option>
+                        <option value="GATEWAY">Gateway</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="context">Context</label>
+                    <select id="context" required>
+                        <option value="SITE_CONTEXT">Site Context</option>
+                        <option value="CLIENT_CONTEXT">Client Context</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="clientMac">Client MAC Address</label>
+                <input type="text" id="clientMac" value="AA:BB:CC:DD:EE:FF" required>
+            </div>
+
+            <div class="button-group">
+                <button id="startBtn" class="btn-start">🚀 Start Capture</button>
+                <button id="stopBtn" class="btn-stop" disabled>🛑 Stop Capture</button>
+            </div>
+        </div>
+
+        <div class="status">
+            <h4 style="margin-bottom: 1rem;">Connection Status</h4>
+            <div id="connectionStatus">
+                <span class="status-indicator status-disconnected"></span>
+                <span>Disconnected</span>
+            </div>
+            <div id="sessionInfo" style="margin-top: 0.5rem; font-size: 0.9rem; color: #666;"></div>
+        </div>
+
+        <div class="data-display">
+            <div class="data-header">
+                📊 Live Packet Data Stream
+            </div>
+            <div id="dataContent" class="data-content">
+                <div style="padding: 2rem; text-align: center; color: #666;">
+                    No data yet. Start a capture session to see live packets.
+                </div>
+            </div>
+        </div>
+
+        <div class="log-panel">
+            <div id="logContent"></div>
+        </div>
+    </div>
+
+    <script>
+        class PCAPCaptureUI {
+            constructor() {
+                this.ws = null;
+                this.isCapturing = false;
+                this.packetCount = 0;
+                
+                this.initializeUI();
+                this.generateSessionId();
+            }
+
+            initializeUI() {
+                this.startBtn = document.getElementById('startBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.connectionStatus = document.getElementById('connectionStatus');
+                this.sessionInfo = document.getElementById('sessionInfo');
+                this.dataContent = document.getElementById('dataContent');
+                this.logContent = document.getElementById('logContent');
+
+                this.startBtn.addEventListener('click', () => this.startCapture());
+                this.stopBtn.addEventListener('click', () => this.stopCapture());
+            }
+
+            generateSessionId() {
+                const sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                document.getElementById('sessionId').value = sessionId;
+            }
+
+            log(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${type}`;
+                logEntry.textContent = `[${timestamp}] ${message}`;
+                
+                this.logContent.appendChild(logEntry);
+                this.logContent.scrollTop = this.logContent.scrollHeight;
+            }
+
+            updateConnectionStatus(status, message) {
+                const indicator = this.connectionStatus.querySelector('.status-indicator');
+                const text = this.connectionStatus.querySelector('span:last-child');
+                
+                indicator.className = `status-indicator status-${status}`;
+                text.textContent = message;
+            }
+
+            updateSessionInfo(info) {
+                this.sessionInfo.textContent = info;
+            }
+
+            startCapture() {
+                const formData = this.getFormData();
+                
+                if (!this.validateFormData(formData)) {
+                    this.log('Please fill in all required fields', 'error');
+                    return;
+                }
+
+                this.log('Initiating capture session...', 'info');
+                this.updateConnectionStatus('connecting', 'Connecting...');
+
+                // Create WebSocket connection
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/query`;
+                this.ws = new WebSocket(wsUrl, 'graphql-ws');
+
+                this.ws.onopen = () => {
+                    this.log('WebSocket connected', 'success');
+                    this.updateConnectionStatus('connected', 'Connected');
+                    
+                    // Send connection init
+                    this.ws.send(JSON.stringify({
+                        type: 'connection_init'
+                    }));
+                };
+
+                this.ws.onmessage = (event) => {
+                    const message = JSON.parse(event.data);
+                    this.handleWebSocketMessage(message, formData);
+                };
+
+                this.ws.onerror = (error) => {
+                    const errorMsg = error.message || error.type || 'WebSocket connection error';
+                    this.log(`WebSocket error: ${errorMsg}`, 'error');
+                    this.updateConnectionStatus('disconnected', 'Error');
+                };
+
+                this.ws.onclose = (event) => {
+                    const reason = event.reason || 'Connection closed';
+                    const code = event.code ? ` (Code: ${event.code})` : '';
+                    this.log(`WebSocket connection closed: ${reason}${code}`, 'warning');
+                    this.updateConnectionStatus('disconnected', 'Disconnected');
+                    this.resetUI();
+                };
+
+                this.isCapturing = true;
+                this.startBtn.disabled = true;
+                this.stopBtn.disabled = false;
+                this.updateSessionInfo(`Session: ${formData.sessionId} | CID: ${formData.cid}`);
+            }
+
+            handleWebSocketMessage(message, formData) {
+                switch (message.type) {
+                    case 'connection_ack':
+                        this.log('Connection acknowledged', 'success');
+                        this.sendGraphQLSubscription(formData);
+                        break;
+                    
+                    case 'data':
+                        if (message.payload && message.payload.data && message.payload.data.captureData) {
+                            this.handleCaptureData(message.payload.data.captureData);
+                        }
+                        break;
+                    
+                    case 'error':
+                        this.log(`GraphQL error: ${JSON.stringify(message.payload)}`, 'error');
+                        break;
+                    
+                    case 'complete':
+                        this.log('Subscription completed', 'info');
+                        break;
+                }
+            }
+
+            sendGraphQLSubscription(formData) {
+                const subscription = {
+                    id: '1',
+                    type: 'start',
+                    payload: {
+                        query: `
+                            subscription CaptureData($request: CaptureRequestInput!) {
+                                captureData(request: $request) {
+                                    cid
+                                    clientMac
+                                    context
+                                    sessionId
+                                    action
+                                    results {
+                                        deviceSerial
+                                        status
+                                        details
+                                    }
+                                    packetStreamingData {
+                                        no
+                                        time
+                                        accessPoint
+                                        source
+                                        sourcePort
+                                        destination
+                                        destinationPort
+                                        channel
+                                        channelFrequency
+                                        protocol
+                                        rssi
+                                        length
+                                        frameType
+                                        frameSubType
+                                        bssid
+                                    }
+                                    url
+                                    error {
+                                        code
+                                        message
+                                    }
+                                }
+                            }
+                        `,
+                        variables: {
+                            request: {
+                                ...formData,
+                                action: 'START',
+                                startTimestamp: Math.floor(Date.now() / 1000)
+                            }
+                        }
+                    }
+                };
+
+                this.ws.send(JSON.stringify(subscription));
+                this.log('Capture subscription started', 'info');
+            }
+
+            handleCaptureData(data) {
+                if (data.error) {
+                    this.log(`Capture error: ${data.error.message}`, 'error');
+                    this.showError(`Error ${data.error.code}: ${data.error.message}`);
+                    return;
+                }
+
+                if (data.url) {
+                    this.log(`Session completed. Download URL: ${data.url}`, 'success');
+                    this.showCompletionMessage(data.url);
+                    return;
+                }
+
+                if (data.action) {
+                    this.log(`Action received: ${data.action}`, 'info');
+                }
+
+                if (data.results) {
+                    data.results.forEach(result => {
+                        this.log(`Device ${result.deviceSerial}: ${result.details} (${result.status})`, 'success');
+                    });
+                }
+
+                if (data.packetStreamingData && data.packetStreamingData.length > 0) {
+                    data.packetStreamingData.forEach(packet => {
+                        this.displayPacketData(packet);
+                    });
+                }
+            }
+
+            displayPacketData(packet) {
+                // Clear placeholder if it's the first packet
+                if (this.packetCount === 0) {
+                    this.dataContent.innerHTML = '';
+                }
+
+                const packetElement = document.createElement('div');
+                packetElement.className = 'packet-item';
+                
+                packetElement.innerHTML = `
+                    <div class="packet-header">
+                        <span class="packet-number">Packet #${packet.no}</span>
+                        <span class="packet-time">${new Date(packet.time).toLocaleTimeString()}</span>
+                    </div>
+                    <div class="packet-details">
+                        <div><strong>AP:</strong> ${packet.accessPoint}</div>
+                        <div><strong>Protocol:</strong> ${packet.protocol}</div>
+                        <div><strong>Source:</strong> ${packet.source}:${packet.sourcePort}</div>
+                        <div><strong>Destination:</strong> ${packet.destination}:${packet.destinationPort}</div>
+                        <div><strong>Channel:</strong> ${packet.channel} (${packet.channelFrequency} MHz)</div>
+                        <div><strong>RSSI:</strong> ${packet.rssi} dBm</div>
+                        <div><strong>Length:</strong> ${packet.length} bytes</div>
+                        <div><strong>Frame:</strong> ${packet.frameType}/${packet.frameSubType}</div>
+                        <div><strong>BSSID:</strong> ${packet.bssid}</div>
+                    </div>
+                `;
+
+                this.dataContent.insertBefore(packetElement, this.dataContent.firstChild);
+                
+                // Keep only the latest 50 packets
+                while (this.dataContent.children.length > 50) {
+                    this.dataContent.removeChild(this.dataContent.lastChild);
+                }
+
+                this.packetCount++;
+            }
+
+            showError(message) {
+                const errorElement = document.createElement('div');
+                errorElement.className = 'error';
+                errorElement.textContent = message;
+                
+                this.dataContent.insertBefore(errorElement, this.dataContent.firstChild);
+            }
+
+            showCompletionMessage(url) {
+                const messageElement = document.createElement('div');
+                messageElement.style.cssText = `
+                    padding: 2rem;
+                    text-align: center;
+                    background: #d4edda;
+                    color: #155724;
+                    border: 1px solid #c3e6cb;
+                    border-radius: 5px;
+                    margin: 1rem;
+                `;
+                
+                messageElement.innerHTML = `
+                    <h4>🎉 Capture Session Completed!</h4>
+                    <p>Download your capture data: <a href="${url}" target="_blank">${url}</a></p>
+                `;
+                
+                this.dataContent.insertBefore(messageElement, this.dataContent.firstChild);
+            }
+
+            stopCapture() {
+                if (this.ws && this.isCapturing) {
+                    // Send stop message
+                    const formData = this.getFormData();
+                    const stopMessage = {
+                        id: '2',
+                        type: 'start',
+                        payload: {
+                            query: `
+                                subscription CaptureData($request: CaptureRequestInput!) {
+                                    captureData(request: $request) {
+                                        action
+                                        url
+                                    }
+                                }
+                            `,
+                            variables: {
+                                request: {
+                                    ...formData,
+                                    action: 'STOP',
+                                    startTimestamp: Math.floor(Date.now() / 1000)
+                                }
+                            }
+                        }
+                    };
+
+                    this.ws.send(JSON.stringify(stopMessage));
+                    this.log('Stop command sent', 'info');
+                    
+                    setTimeout(() => {
+                        this.ws.close();
+                    }, 1000);
+                }
+                
+                this.resetUI();
+            }
+
+            resetUI() {
+                this.isCapturing = false;
+                this.startBtn.disabled = false;
+                this.stopBtn.disabled = true;
+                this.generateSessionId();
+                this.updateSessionInfo('');
+            }
+
+            getFormData() {
+                return {
+                    cid: document.getElementById('cid').value,
+                    sessionId: document.getElementById('sessionId').value,
+                    deviceType: document.getElementById('deviceType').value,
+                    context: document.getElementById('context').value,
+                    clientMac: document.getElementById('clientMac').value
+                };
+            }
+
+            validateFormData(formData) {
+                return Object.values(formData).every(value => value && value.trim());
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            new PCAPCaptureUI();
+        });
+    </script>
+</body>
+</html>

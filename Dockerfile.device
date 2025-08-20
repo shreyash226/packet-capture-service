@@ -1,0 +1,43 @@
+# Build stage
+FROM golang:1.23.0-alpine AS builder
+
+# Install dependencies
+RUN apk add --no-cache git
+
+# Set working directory
+WORKDIR /app
+
+# Copy go mod files
+COPY go.mod go.sum ./
+
+# Download dependencies
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Copy environment file if it exists
+COPY .env* ./
+
+# Build the device process service
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o device-process-service ./cmd/device-process-service
+
+# Final stage
+FROM alpine:latest
+
+# Install CA certificates
+RUN apk --no-cache add ca-certificates tzdata
+
+WORKDIR /root/
+
+# Copy the binary from builder stage
+COPY --from=builder /app/device-process-service .
+
+# Copy environment file if it exists
+COPY --from=builder /app/.env* ./
+
+# Expose port
+EXPOSE 8081
+
+# Command to run
+CMD ["./device-process-service"]

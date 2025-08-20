@@ -1,0 +1,21 @@
+schema:
+  - internal/graphql/schema.graphql
+
+exec:
+  filename: internal/graphql/generated/exec.go
+  package: generated
+
+model:
+  filename: internal/graphql/generated/models.go
+  package: generated
+
+resolver:
+  filename: internal/graphql/resolver.go
+  package: graphql
+
+models:
+  Time:
+    model: time.Time
+
+autobind:
+  - github.com/pcap-system/internal/graphql/generated

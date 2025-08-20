@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package lpcap;
+
+option go_package = "github.com/pcap-system/proto";
+
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  START = 1;
+  STOP = 2;
+  CONFIG_ENABLE = 3;
+  CONFIG_DISABLE = 4;
+  FLOW_INSTALL = 5;
+  FLOW_DELETE = 6;
+  PACKET_STREAMING = 7;
+}
+
+enum DeviceType {
+  DEVICE_TYPE_UNSPECIFIED = 0;
+  IAP = 1;
+  SWITCH = 2;
+  GATEWAY = 3;
+}
+
+enum Context {
+  CONTEXT_UNSPECIFIED = 0;
+  SITE_CONTEXT = 1;
+  CLIENT_CONTEXT = 2;
+}
+
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  SUCCESS = 1;
+  FAILURE = 2;
+}
+
+message CaptureRequest {
+  string cid = 1;                      // mandatory: customer id
+  string session_id = 2;               // mandatory: session id
+  int64 start_timestamp = 3;           // mandatory: Unix epoch
+  DeviceType device_type = 4;          // mandatory
+  Action action = 5;                   // mandatory: START or STOP
+  CaptureOptions capture_options = 6;  // optional
+  string client_mac = 7;               // mandatory: MAC address
+  Context context = 8;                 // mandatory
+}
+
+message CaptureOptions {
+  string source = 1;
+  string interface_type = 2;
+  repeated string frequency_bands = 3;
+  repeated string clients = 4;
+  repeated string wlans = 5;
+  int32 port_no = 6;
+  CaptureFilter filter = 7;
+  CaptureLimit limit = 8;
+}
+
+message CaptureFilter {
+  repeated string quick_filters = 1;
+  repeated string filter_expressions = 2;
+}
+
+message CaptureLimit {
+  int32 no_of_packets = 1;
+  int32 bytes_per_packet = 2;
+  int32 duration_in_second = 3;
+}
+
+message CaptureResponse {
+  string cid = 1;
+  string client_mac = 2;
+  Context context = 3;
+  string session_id = 4;
+  Action action = 5;
+  repeated Result results = 6;
+  repeated PacketStreamingData packet_streaming_data = 7;
+}
+
+message Result {
+  string device_serial = 1;
+  Status status = 2;
+  string details = 3;
+}
+
+message PacketStreamingData {
+  int32 no = 1;
+  string time = 2;
+  string access_point = 3;
+  string source = 4;
+  int32 source_port = 5;
+  string destination = 6;
+  int32 destination_port = 7;
+  int32 channel = 8;
+  double channel_frequency = 9;
+  string protocol = 10;
+  int32 rssi = 11;
+  int32 length = 12;
+  string frame_type = 13;
+  string frame_sub_type = 14;
+  string bssid = 15;
+}

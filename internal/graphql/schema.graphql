@@ -1,0 +1,142 @@
+scalar Time
+
+type CaptureRequest {
+  cid: String!
+  sessionId: String!
+  startTimestamp: Int!
+  deviceType: DeviceType!
+  action: Action!
+  captureOptions: CaptureOptions
+  clientMac: String!
+  context: Context!
+}
+
+type CaptureOptions {
+  source: String
+  interfaceType: String
+  frequencyBands: [String!]
+  clients: [String!]
+  wlans: [String!]
+  portNo: Int
+  filter: CaptureFilter
+  limit: CaptureLimit
+}
+
+type CaptureFilter {
+  quickFilters: [String!]
+  filterExpressions: [String!]
+}
+
+type CaptureLimit {
+  noOfPackets: Int
+  bytesPerPacket: Int
+  durationInSecond: Int
+}
+
+type CaptureResponse {
+  cid: String!
+  clientMac: String!
+  context: Context!
+  sessionId: String!
+  action: Action!
+  results: [Result!]
+  packetStreamingData: [PacketStreamingData!]
+  url: String
+  error: ErrorResponse
+}
+
+type Result {
+  deviceSerial: String!
+  status: Status!
+  details: String!
+}
+
+type PacketStreamingData {
+  no: Int!
+  time: String!
+  accessPoint: String!
+  source: String!
+  sourcePort: Int!
+  destination: String!
+  destinationPort: Int!
+  channel: Int!
+  channelFrequency: Float!
+  protocol: String!
+  rssi: Int!
+  length: Int!
+  frameType: String!
+  frameSubType: String!
+  bssid: String!
+}
+
+type ErrorResponse {
+  code: Int!
+  message: String!
+}
+
+enum Action {
+  ACTION_UNSPECIFIED
+  START
+  STOP
+  CONFIG_ENABLE
+  CONFIG_DISABLE
+  FLOW_INSTALL
+  FLOW_DELETE
+  PACKET_STREAMING
+}
+
+enum DeviceType {
+  DEVICE_TYPE_UNSPECIFIED
+  IAP
+  SWITCH
+  GATEWAY
+}
+
+enum Context {
+  CONTEXT_UNSPECIFIED
+  SITE_CONTEXT
+  CLIENT_CONTEXT
+}
+
+enum Status {
+  STATUS_UNSPECIFIED
+  SUCCESS
+  FAILURE
+}
+
+type Subscription {
+  captureData(request: CaptureRequestInput!): CaptureResponse!
+}
+
+input CaptureRequestInput {
+  cid: String!
+  sessionId: String!
+  startTimestamp: Int!
+  deviceType: DeviceType!
+  action: Action!
+  captureOptions: CaptureOptionsInput
+  clientMac: String!
+  context: Context!
+}
+
+input CaptureOptionsInput {
+  source: String
+  interfaceType: String
+  frequencyBands: [String!]
+  clients: [String!]
+  wlans: [String!]
+  portNo: Int
+  filter: CaptureFilterInput
+  limit: CaptureLimit
+}
+
+input CaptureFilterInput {
+  quickFilters: [String!]
+  filterExpressions: [String!]
+}
+
+input CaptureLimit {
+  noOfPackets: Int
+  bytesPerPacket: Int
+  durationInSecond: Int
+}
