@@ -1,4 +1,441 @@
-Live PCAP Capture System
+# 📡 Packet Capture Service
+
+A real-time GraphQL-based packet capture service with WebSocket subscriptions for network monitoring and analysis.
+
+## 🚀 Features
+
+- **Real-time GraphQL WebSocket subscriptions** for packet capture
+- **Staged response workflow**: START → CONFIG_ENABLE → FLOW_INSTALL → PACKET_STREAMING
+- **Docker containerized microservices** architecture
+- **Kafka integration** for inter-service communication
+- **Session management** with validation and timeout handling
+- **Redis caching** for session state management
+- **Comprehensive testing utilities** for WebSocket validation
+
+## 🏗️ Architecture
+
+The system consists of multiple microservices:
+
+| Service | Purpose | Port |
+|---------|---------|------|
+| **GraphQL Service** | Handles WebSocket subscriptions and GraphQL queries | 8080 |
+| **Device Process Service** | Simulates packet capture devices | Internal |
+| **Kafka** | Message broker for inter-service communication | 9092 |
+| **Redis** | Caching and session management | 6379 |
+| **Elasticsearch** | Data storage and indexing | 9200 |
+| **Nginx** | Reverse proxy and load balancing | 80 |
+| **Kafka UI** | Kafka management interface | 8090 |
+
+## 🛠️ Prerequisites
+
+- **Docker** and **Docker Compose**
+- **Go 1.23+**
+- **Node.js** (for testing utilities)
+- **Git**
+
+## 🚀 Getting Started
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/shreyash226/packet-capture-service.git
+cd packet-capture-service
+```
+
+### 2. Go Dependencies Management
+
+```bash
+# Download and organize Go modules
+go mod tidy
+
+# Verify dependencies
+go mod verify
+
+# Download vendor dependencies (optional)
+go mod vendor
+```
+
+### 3. Compile and Build Services
+
+```bash
+# Build all services using Makefile
+make build
+
+# Or build individually:
+
+# Build GraphQL service
+go build -o bin/graphql-service ./cmd/graphql-service
+
+# Build Device Process service
+go build -o bin/device-process-service ./cmd/device-process-service
+
+# Build with optimizations for production
+CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/graphql-service ./cmd/graphql-service
+CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o bin/device-process-service ./cmd/device-process-service
+```
+
+### 4. Build Docker Images
+
+```bash
+# Build GraphQL service image
+docker build -t pcap-graphql-service -f Dockerfile.graphql .
+
+# Build Device service image  
+docker build -t pcap-device-service -f Dockerfile.device .
+
+# Build both images with tags
+docker build -t pcap-graphql-service:latest -f Dockerfile.graphql .
+docker build -t pcap-device-service:latest -f Dockerfile.device .
+```
+
+## 🐳 Docker Deployment
+
+### Start Services (Docker Compose Up)
+
+```bash
+# Start all services with build (recommended for first run)
+docker compose -f deploy/docker-compose.yml up --build
+
+# Start in detached mode (background)
+docker compose -f deploy/docker-compose.yml up --build -d
+
+# Start only specific services
+docker compose -f deploy/docker-compose.yml up kafka redis elasticsearch
+
+# Start without building (if images already exist)
+docker compose -f deploy/docker-compose.yml up
+
+# Start with verbose logging
+docker compose -f deploy/docker-compose.yml up --build --verbose
+```
+
+### Stop Services (Docker Compose Down)
+
+```bash
+# Stop all services
+docker compose -f deploy/docker-compose.yml down
+
+# Stop and remove all volumes (clears data)
+docker compose -f deploy/docker-compose.yml down -v
+
+# Stop and remove all images
+docker compose -f deploy/docker-compose.yml down --rmi all
+
+# Stop and remove everything (nuclear option)
+docker compose -f deploy/docker-compose.yml down -v --rmi all --remove-orphans
+```
+
+### Service Management
+
+```bash
+# Restart specific service
+docker compose -f deploy/docker-compose.yml restart graphql-service
+
+# Scale services
+docker compose -f deploy/docker-compose.yml up --scale graphql-service=2
+
+# View running services
+docker compose -f deploy/docker-compose.yml ps
+
+# View service logs
+docker compose -f deploy/docker-compose.yml logs
+
+# Follow logs for specific service
+docker compose -f deploy/docker-compose.yml logs -f graphql-service
+
+# View last 100 lines of logs
+docker compose -f deploy/docker-compose.yml logs --tail=100
+```
+
+## 🧪 Testing & Validation
+
+### WebSocket Test Utilities
+
+The project includes several Node.js testing utilities for validating WebSocket functionality:
+
+#### Installation
+```bash
+# Install Node.js dependencies
+npm install ws
+```
+
+#### 1. **test-websocket.js** - Basic WebSocket Test
+```bash
+node test-websocket.js
+```
+**What it does**:
+- Tests basic GraphQL subscription connectivity
+- Sends a test capture request
+- Receives and displays the first few responses
+- Validates connection establishment and data flow
+- **Use case**: Quick connectivity test during development
+
+#### 2. **test-websocket-extended.js** - Extended Monitoring
+```bash
+node test-websocket-extended.js
+```
+**What it does**:
+- Long-running test that monitors the complete staged response workflow
+- ✅ Validates START response (after 3 seconds)
+- ✅ Validates CONFIG_ENABLE response (after 6 seconds) 
+- ✅ Validates FLOW_INSTALL response (after 9 seconds)
+- ✅ Validates continuous PACKET_STREAMING responses (every 5 seconds)
+- Runs for extended period to test session stability
+- **Use case**: End-to-end workflow validation and performance testing
+
+#### 3. **test-websocket-ui.js** - Interactive Test with UI Feedback
+```bash
+node test-websocket-ui.js
+```
+**What it does**:
+- Provides visual feedback with emojis and colors
+- Detailed logging of WebSocket connection lifecycle
+- Interactive status updates
+- Connection health monitoring
+- **Use case**: Visual debugging and demonstration
+
+### Running All Tests
+```bash
+# Run all WebSocket tests in sequence
+npm test
+
+# Or run manually:
+echo "Running basic test..."
+node test-websocket.js
+
+echo "Running extended test..."
+node test-websocket-extended.js
+
+echo "Running UI test..."
+node test-websocket-ui.js
+```
+
+### Go Tests
+
+```bash
+# Run all Go tests
+go test ./...
+
+# Run tests with verbose output
+go test -v ./...
+
+# Run tests with coverage
+go test -cover ./...
+
+# Run specific test file
+go test ./tests/
+
+# Run tests and generate coverage report
+go test -coverprofile=coverage.out ./...
+go tool cover -html=coverage.out
+```
+
+## 📡 API Usage
+
+### GraphQL Endpoints
+
+- **GraphQL Playground**: http://localhost:8080/graphql
+- **WebSocket Subscriptions**: ws://localhost:8080/graphql
+
+### Sample Subscription
+
+```graphql
+subscription {
+  captureData(request: {
+    cid: "test-customer-123"
+    sessionId: "test-session-123"
+    startTimestamp: 1692518400
+    deviceType: DEVICE_TYPE_ACCESS_POINT
+    action: ACTION_START
+    clientMac: "00:11:22:33:44:55"
+    context: CONTEXT_MANAGED
+    captureOptions: {
+      source: "wireless"
+      interfaceType: "802.11"
+      frequencyBands: ["2.4GHz", "5GHz"]
+      clients: ["00:11:22:33:44:55"]
+      wlans: ["TestWLAN"]
+      filter: {
+        quickFilters: ["tcp", "http"]
+        filterExpressions: ["port 80", "host 192.168.1.1"]
+      }
+      limit: {
+        noOfPackets: 1000
+        bytesPerPacket: 1500
+        durationInSecond: 300
+      }
+    }
+  }) {
+    sessionId
+    action
+    cid
+    clientMac
+    context
+    results {
+      deviceSerial
+      status
+      details
+    }
+    packetStreamingData {
+      no
+      time
+      accessPoint
+      source
+      sourcePort
+      destination
+      destinationPort
+      channel
+      channelFrequency
+      protocol
+      rssi
+      length
+      frameType
+      frameSubType
+      bssid
+    }
+    error {
+      code
+      message
+    }
+    url
+  }
+}
+```
+
+### Expected Response Flow
+
+| Stage | Timing | Action | Description |
+|-------|--------|--------|-------------|
+| 1 | After 3s | **START** | Device initialization confirmation |
+| 2 | After 6s | **CONFIG_ENABLE** | Configuration enabled on devices |
+| 3 | After 9s | **FLOW_INSTALL** | Flow installation complete |
+| 4 | Every 5s | **PACKET_STREAMING** | Continuous packet data streaming |
+| 5 | After 5min | **STOP + URL** | Session timeout with download URL |
+
+## 🔧 Development Commands
+
+### Available Makefile Targets
+
+```bash
+# Build all services
+make build
+
+# Clean build artifacts
+make clean
+
+# Run tests
+make test
+
+# Build and run locally
+make run
+
+# Generate GraphQL schemas
+make generate
+```
+
+### Manual Development Commands
+
+```bash
+# Run GraphQL service locally
+go run ./cmd/graphql-service
+
+# Run Device service locally  
+go run ./cmd/device-process-service
+
+# Build with race detection (development)
+go build -race -o bin/graphql-service ./cmd/graphql-service
+
+# Build with debug information
+go build -gcflags="all=-N -l" -o bin/graphql-service ./cmd/graphql-service
+
+# Cross-compile for different platforms
+GOOS=windows GOARCH=amd64 go build -o bin/graphql-service.exe ./cmd/graphql-service
+GOOS=darwin GOARCH=amd64 go build -o bin/graphql-service-mac ./cmd/graphql-service
+```
+
+## 🔍 Monitoring & Management
+
+### Service Health Monitoring
+
+```bash
+# Check all service status
+docker compose -f deploy/docker-compose.yml ps
+
+# Health check specific service
+docker compose -f deploy/docker-compose.yml exec graphql-service curl localhost:8080/health
+
+# Monitor resource usage
+docker stats
+```
+
+### Management Interfaces
+
+| Interface | URL | Purpose |
+|-----------|-----|---------|
+| **Kafka UI** | http://localhost:8090 | Kafka topics and messages |
+| **GraphQL Playground** | http://localhost:8080/graphql | API testing |
+| **Elasticsearch** | http://localhost:9200 | Data storage status |
+| **Service Web UI** | http://localhost:80 | Main application interface |
+
+## 🐛 Troubleshooting
+
+### Common Issues & Solutions
+
+#### Port Conflicts
+```bash
+# Check if ports are in use
+sudo lsof -i :8080
+sudo lsof -i :9092
+
+# Kill processes using ports
+sudo kill -9 $(sudo lsof -t -i:8080)
+```
+
+#### Docker Issues
+```bash
+# Clean Docker system
+docker system prune -a
+
+# Reset Docker Compose
+docker compose -f deploy/docker-compose.yml down -v
+docker compose -f deploy/docker-compose.yml up --build --force-recreate
+
+# Check Docker daemon
+docker info
+```
+
+### Debug Mode
+
+```bash
+# Run services in debug mode
+DEBUG=1 docker compose -f deploy/docker-compose.yml up
+
+# Enable verbose logging
+export LOG_LEVEL=debug
+go run ./cmd/graphql-service
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch: `git checkout -b feature-name`
+3. Make your changes and test thoroughly
+4. Run tests: `make test`
+5. Commit changes: `git commit -am 'Add feature: description'`
+6. Push to branch: `git push origin feature-name`
+7. Create Pull Request
+
+## 📝 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+---
+
+**Happy packet capturing! 🎯**
+
+For support or questions, please open an issue on GitHub.
+
+## 📋 Original System Specifications
 1. Overview
 This project consists of two Go services (Go 1.23.0) and 99designs for live packet capture and streaming to a UI through GraphQL subscriptions.
 
